@@ -1,6 +1,6 @@
 -- Unidad IV, 4.2. En SSMS seleccione un bloque por vez en la ventana indicada.
 -- Cada ventana se conecta a BANTEC. Los dos cierres simulan una desconexión.
--- Para ejecutar la secuencia completa use verificar_concurrencia.py con pyodbc.
+-- El verificador automatizado de ANDISA está en VerificarConcurrencia (C#).
 -- El primer bloque evita aplicar toda la práctica de una vez desde SSMS.
 THROW 51000, 'Seleccione un bloque por vez y siga las instrucciones de cada sesion.', 1;
 
