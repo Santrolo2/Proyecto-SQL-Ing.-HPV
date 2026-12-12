@@ -3,9 +3,9 @@
 -- 4. PROCEDIMIENTO ALMACENADO CON TRANSACCIÓN Y AISLAMIENTO
 -- =============================================
 
--- Se utiliza REPEATABLE READ para evitar que una lectura de disponibilidad o saldo
--- cambie concurrentemente antes de confirmar el contrato y su cargo inicial.
-CREATE PROCEDURE REGISTRAR_RENTA
+-- Ejecutar en ANDISA. REPEATABLE READ conserva las lecturas de la tarifa y el
+-- empleado. UPDLOCK ordena las solicitudes que van a cambiar el mismo vehiculo.
+CREATE OR ALTER PROCEDURE dbo.REGISTRAR_RENTA
     @CLIENTE INT,
     @EMPLEADO INT,
     @NUMSUC SMALLINT,
@@ -17,9 +17,17 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
+    DECLARE @TRAN_EXTERNA INT = @@TRANCOUNT;
+    DECLARE @PUNTO_CREADO BIT = 0;
 
     BEGIN TRY
-        BEGIN TRAN;
+        IF @TRAN_EXTERNA = 0
+            BEGIN TRAN;
+        ELSE
+        BEGIN
+            SAVE TRANSACTION InicioRenta;
+            SET @PUNTO_CREADO = 1;
+        END;
 
         IF NOT EXISTS (SELECT 1 FROM clientes WHERE clave = @CLIENTE)
         BEGIN
@@ -42,14 +50,24 @@ BEGIN
         DECLARE @NUEVO_CONTRATO INT;
 
         SELECT @TARIFA = cat.tarifa_dia
-        FROM vehiculos v
-        JOIN categorias_vehiculo cat ON cat.idcat = v.idcat
+        FROM dbo.vehiculos v
+        JOIN dbo.categorias_vehiculo cat ON cat.idcat = v.idcat
         WHERE v.numeco = @NUMECO;
 
         IF @TARIFA IS NULL
         BEGIN
             RAISERROR('EL VEHICULO NO EXISTE', 16, 1);
         END
+
+        -- La segunda solicitud espera aqui y vuelve a comprobar el estado
+        -- tras el COMMIT o ROLLBACK de la primera, antes de crear un contrato.
+        DECLARE @ESTATUS CHAR(1);
+        SELECT @ESTATUS = estatus
+        FROM dbo.vehiculo_estado WITH (UPDLOCK)
+        WHERE numeco = @NUMECO;
+
+        IF @ESTATUS IS NULL OR @ESTATUS <> 'D'
+            RAISERROR('EL VEHICULO NO ESTA DISPONIBLE PARA RENTA', 16, 1);
 
         SET @DIAS = DATEDIFF(DAY, @FECHAINI, @FECHAFIN);
         IF @DIAS < 1 SET @DIAS = 1;
@@ -71,11 +89,15 @@ BEGIN
             VALUES (@NUEVO_CONTRATO, 'P', @MONTO_PAGO_INICIAL);
         END
 
-        COMMIT TRAN;
+        IF @TRAN_EXTERNA = 0
+            COMMIT TRAN;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0
+        IF @TRAN_EXTERNA = 0 AND XACT_STATE() <> 0
             ROLLBACK TRAN;
+        ELSE IF @PUNTO_CREADO = 1 AND XACT_STATE() = 1
+            ROLLBACK TRANSACTION InicioRenta;
+        -- Si la transaccion externa queda invalidada, su propietario la revierte.
         THROW;
     END CATCH;
 END;
