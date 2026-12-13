@@ -4,7 +4,7 @@ const login=$('login'), client=$('client'), rent=$('rent'), filters=$('filters')
 const money = n => n.toLocaleString('es-MX',{style:'currency',currency:'MXN'});
 const date = d => [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 const fields = form => Object.fromEntries(new FormData(form));
-let rights, clients=[], cars=[], report=[], timer, pending;
+let clients=[], cars=[], report=[], timer, pending;
 function notify(text, error=false){
   clearTimeout(timer);
   $('message').textContent=text;
@@ -83,21 +83,12 @@ function table(tab,rows,cols,select,total=''){
   }
   render(0);
 }
-login.auth.onchange=()=>{
-  const integrated=login.auth.value==='windows';
-  login.user.disabled=login.password.disabled=integrated;
-  login.user.placeholder=integrated?'Cuenta actual de Windows':'Usuario SQL';
-  login.password.value='';
-};
 const tabs=[...document.querySelectorAll('nav button')];
 submit(login,async()=>{
-  const data=fields(login);
-  login.password.value='';
-  rights=await request('login',data);
-  $('account').textContent=rights.cuenta;
+  const {cuenta}=await request('login',fields(login));
+  $('account').textContent=cuenta;
   $('access').hidden=true;$('workspace').hidden=false;
-  for(const b of tabs)b.hidden=!rights[b.dataset.tab];
-  await openTab(tabs.find(b=>!b.hidden).dataset.tab);
+  await openTab('catalogo');
 });
 $('logout').onclick=()=>run(async()=>{await request('logout');location.reload()});
 for(const b of tabs)b.onclick=()=>run(()=>{notify('');return openTab(b.dataset.tab)});
@@ -108,10 +99,9 @@ async function openTab(tab){
   }
   $(tab).querySelector('.list').replaceChildren();
   if(tab==='catalogo'){
-    client.hidden=!rights.completo;
     client.reset();
     $('search').value='';
-    clients=await request('clients',{detail:String(rights.completo)});
+    clients=await request('clients');
     showClients();
   }else if(tab==='reporte')await refreshReport();
   else if(tab==='taller'){
@@ -124,15 +114,14 @@ async function openTab(tab){
     cars=data.cars;
     options(rent.cliente,data.clients);options(rent.empleado,data.staff);options(rent.eco,cars);
     quote();
-    $('recent').textContent=rights.reporte?'Movimientos recientes':'Vehículos disponibles';
-    if(rights.reporte)table(tab,(await request('report',{desde:'',hasta:'',tipo:'',texto:''})).slice(0,8),movements);
-    else table(tab,cars,{label:'Vehículo y sucursal',tarifa:'Tarifa diaria'});
+    $('recent').textContent='Movimientos recientes';
+    table(tab,(await request('report',{desde:'',hasta:'',tipo:'',texto:''})).slice(0,8),movements);
   }
 }
 function enableEdit(selected){
-  client.querySelector('[value=add]').disabled=selected||!rights.alta;
-  client.querySelector('[value=edit]').disabled=!selected||!rights.cambio;
-  client.querySelector('[value=delete]').disabled=!selected||!rights.baja;
+  client.querySelector('[value=add]').disabled=selected;
+  client.querySelector('[value=edit]').disabled=!selected;
+  client.querySelector('[value=delete]').disabled=!selected;
   $('clientTitle').textContent=selected?'Cliente seleccionado · '+client.clave.value:'Clientes registrados';
 }
 client.onreset=()=>{
@@ -144,11 +133,11 @@ function showClients(){
   const text=$('search').value.toLowerCase();
   const rows=clients.filter(r=>[r.clave,r.nomcompleto,r.licencia].join(' ').toLowerCase().includes(text));
   const columns={clave:'ID',nomcompleto:'Nombre completo'};
-  if(rights.completo)Object.assign(columns,{genero:'Género',edad:'Edad',licencia:'Licencia',telefono:'Teléfono',email:'Correo'});
-  table('catalogo',rows,columns,rights.completo?row=>{
+  Object.assign(columns,{genero:'Género',edad:'Edad',licencia:'Licencia',telefono:'Teléfono',email:'Correo'});
+  table('catalogo',rows,columns,row=>{
     for(const input of client.querySelectorAll('[name]')) input.value=String(row[input.name]??'').split('T00:00:00')[0];
     enableEdit(true);
-  }:null);
+  });
 }
 $('search').oninput=()=>{client.reset();showClients()};
 submit(client,async action=>{

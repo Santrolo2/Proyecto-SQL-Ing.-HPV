@@ -31,28 +31,14 @@ sealed class Datos : IDisposable
         Dispose();
         var cs = new SqlConnectionStringBuilder {
             DataSource = p["server"].Trim(), InitialCatalog = "ANDISA",
-            IntegratedSecurity = p["auth"] == "windows", Pooling = false, ConnectTimeout = 8,
+            IntegratedSecurity = true, Pooling = false, ConnectTimeout = 8,
             TrustServerCertificate = p["server"].StartsWith(@"(localdb)\", StringComparison.OrdinalIgnoreCase)
         };
-        if (!cs.IntegratedSecurity) { cs.UserID = p["user"]; cs.Password = p["password"]; }
         connection = new(cs.ConnectionString);
         try
         {
             connection.Open();
-            var rights = Query("""
-                SELECT SUSER_SNAME() cuenta,
-                HAS_PERMS_BY_NAME('dbo.clientes','OBJECT','SELECT','clave','COLUMN') catalogo,
-                HAS_PERMS_BY_NAME('dbo.clientes','OBJECT','SELECT','licencia','COLUMN') completo,
-                HAS_PERMS_BY_NAME('dbo.clientes','OBJECT','INSERT') alta,
-                HAS_PERMS_BY_NAME('dbo.clientes','OBJECT','UPDATE') cambio,
-                HAS_PERMS_BY_NAME('dbo.clientes','OBJECT','DELETE') baja,
-                HAS_PERMS_BY_NAME('dbo.REGISTRAR_RENTA','OBJECT','EXECUTE') renta,
-                HAS_PERMS_BY_NAME('dbo.mantenimientos','OBJECT','INSERT') taller,
-                HAS_PERMS_BY_NAME('dbo.vcontratos','OBJECT','SELECT') reporte
-                """)[0];
-            if (!new[]{"catalogo","renta","taller","reporte"}.Any(k => Equals(rights[k],1)))
-                throw new InvalidOperationException("La cuenta no tiene módulos habilitados en ANDISA.");
-            return rights;
+            return Query("SELECT ORIGINAL_LOGIN() cuenta")[0];
         }
         catch { Dispose(); throw; }
     }
@@ -72,9 +58,7 @@ sealed class Datos : IDisposable
         switch(action)
         {
             case "clients":
-                return Query(p["detail"]=="1" ?
-                    "SELECT clave, nombre, appaterno, apmaterno, nomcompleto, fechanac, edad, genero, licencia, domicilio, telefono, email FROM dbo.clientes ORDER BY clave DESC" :
-                    "SELECT clave, nomcompleto FROM dbo.clientes ORDER BY clave DESC");
+                return Query("SELECT clave, nombre, appaterno, apmaterno, nomcompleto, fechanac, edad, genero, licencia, domicilio, telefono, email FROM dbo.clientes ORDER BY clave DESC");
             case "add":
             case "edit":
                 var birth = Date("fechanac");

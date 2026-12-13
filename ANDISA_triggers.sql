@@ -1,5 +1,17 @@
 -- TRIGGERS
 
+CREATE OR ALTER TRIGGER dbo.TR_MANTENIMIENTOS_BITACORA ON dbo.mantenimientos
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO dbo.auditoria_cambios (tabla_afectada, accion, referencia)
+    SELECT 'mantenimientos', CASE WHEN d.idmanto IS NULL THEN 'INSERT' ELSE 'UPDATE' END,
+           CONCAT('Mtto #', i.idmanto, ' - ', i.numeco)
+    FROM inserted i LEFT JOIN deleted d ON d.idmanto = i.idmanto;
+END;
+GO
+
 CREATE TRIGGER TR_CLIENTES1 ON clientes
 FOR INSERT, UPDATE
 AS

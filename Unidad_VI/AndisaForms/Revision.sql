@@ -7,8 +7,7 @@ IF OBJECT_ID('dbo.REGISTRAR_RENTA') IS NULL THROW 51001, 'Seleccione la base AND
 SELECT DB_NAME() AS base_actual, type_desc, name
 FROM sys.objects WHERE is_ms_shipped=0 AND type IN ('U','V','P','IF','TR')
 ORDER BY type_desc, name;
-SELECT USER_NAME(role_principal_id) AS rol, USER_NAME(member_principal_id) AS usuario
-FROM sys.database_role_members WHERE USER_NAME(role_principal_id) LIKE 'rol[_]%';
+SELECT ORIGINAL_LOGIN() AS cuenta_windows, USER_NAME() AS usuario_actual;
 
 -- Un dato de nacimiento que representa a un menor debe activar TR_CLIENTES1.
 BEGIN TRY

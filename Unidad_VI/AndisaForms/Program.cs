@@ -22,9 +22,9 @@ sealed class Ventana : Form
 
     public Ventana()
     {
-        Text = "Sistema ANDISA — Inicio de sesión | SQL Server";
+        Text = "Sistema ANDISA — Conexión | SQL Server";
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new(436, 565);
+        ClientSize = new(436, 390);
         MinimumSize = Size;
         Controls.Add(browser);
         FormClosed += (_, _) => db.Dispose();
@@ -51,12 +51,12 @@ sealed class Ventana : Form
     {
         WindowState = FormWindowState.Normal;
         MinimumSize = Size.Empty;
-        ClientSize = logged ? new(1100, 680) : new(436, 565);
+        ClientSize = logged ? new(1100, 680) : new(436, 390);
         MinimumSize = logged ? new(870, 590) : Size;
         var bounds = Screen.FromControl(this).WorkingArea;
         Size = new(Math.Min(Width, bounds.Width), Math.Min(Height, bounds.Height));
         CenterToScreen();
-        Text = logged ? "Sistema ANDISA — Renta de vehículos | SQL Server" : "Sistema ANDISA — Inicio de sesión | SQL Server";
+        Text = logged ? "Sistema ANDISA — Renta de vehículos | SQL Server" : "Sistema ANDISA — Conexión | SQL Server";
     }
 
     async void Receive(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
