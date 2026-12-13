@@ -1,6 +1,5 @@
 -- Unidad III | Ejecutar todo en SSMS como administrador, con ANDISA ya instalada.
--- Guardar las claves nuevas en un gestor de contrasenas al terminar.
--- Solo aparecen una vez en Resultados. No compartir ni subir ese resultado.
+-- Claves publicas de demostracion. Usar solo en un entorno de practica.
 -- Al repetir el script se conservan los logins y sus claves.
 USE ANDISA;
 SET NOCOUNT ON;
@@ -11,32 +10,14 @@ BEGIN TRY
 BEGIN TRANSACTION;
 
 -- 1. Credenciales y logins de servidor.
-DECLARE @cuentas TABLE (
-    id int IDENTITY PRIMARY KEY,
-    nombre sysname UNIQUE,
-    clave_nueva varchar(64) NULL
-);
-INSERT INTO @cuentas (nombre)
-VALUES ('andisa_mostrador'), ('andisa_flota'), ('andisa_auditoria');
+IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = N'andisa_mostrador')
+    CREATE LOGIN andisa_mostrador WITH PASSWORD = 'Demo#2026_1', DEFAULT_DATABASE = ANDISA;
 
-DECLARE @id int = 1, @nombre sysname, @clave varchar(64), @sql nvarchar(max);
-WHILE @id <= (SELECT COUNT(*) FROM @cuentas)
-BEGIN
-    SELECT @nombre = nombre FROM @cuentas WHERE id = @id;
-    IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = @nombre)
-    BEGIN
-        -- 24 bytes aleatorios por cuenta y un prefijo para la complejidad.
-        SET @clave = 'Az7!' + CONVERT(varchar(48), CRYPT_GEN_RANDOM(24), 2);
-        SET @sql = N'CREATE LOGIN ' + QUOTENAME(@nombre)
-            + N' WITH PASSWORD = ' + QUOTENAME(@clave, '''')
-            + N', DEFAULT_DATABASE = [ANDISA], CHECK_POLICY = ON;';
-        EXEC (@sql);
-        UPDATE @cuentas SET clave_nueva = @clave WHERE id = @id;
-    END
-    ELSE IF NOT EXISTS (SELECT 1 FROM sys.sql_logins WHERE name = @nombre AND is_disabled = 0)
-        THROW 51002, 'Ya existe una cuenta incompatible o deshabilitada. Revise los logins de ANDISA.', 1;
-    SET @id += 1;
-END;
+IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = N'andisa_flota')
+    CREATE LOGIN andisa_flota WITH PASSWORD = 'Demo#2026_2', DEFAULT_DATABASE = ANDISA;
+
+IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = N'andisa_auditoria')
+    CREATE LOGIN andisa_auditoria WITH PASSWORD = 'Demo#2026_3', DEFAULT_DATABASE = ANDISA;
 
 -- 2. Roles y usuarios de la base ANDISA.
 IF DATABASE_PRINCIPAL_ID(N'rol_mostrador') IS NULL CREATE ROLE rol_mostrador AUTHORIZATION dbo;
@@ -53,10 +34,10 @@ IF DATABASE_PRINCIPAL_ID(N'andisa_auditoria') IS NULL
 IF EXISTS (
     SELECT 1 FROM sys.database_principals AS u
     LEFT JOIN sys.sql_logins AS l ON l.name = u.name AND l.sid = u.sid
-    WHERE u.name IN (SELECT nombre FROM @cuentas)
-      AND (u.type <> 'S' OR l.sid IS NULL)
+    WHERE u.name IN (N'andisa_mostrador', N'andisa_flota', N'andisa_auditoria')
+      AND (u.type <> 'S' OR l.sid IS NULL OR l.is_disabled = 1)
 )
-    THROW 51001, 'Un usuario existente no corresponde a su login de SQL Server.', 1;
+    THROW 51001, 'Revise que cada usuario corresponda a un login SQL habilitado.', 1;
 
 -- 3. Membresias y permisos.
 IF IS_ROLEMEMBER('rol_mostrador', 'andisa_mostrador') = 0
@@ -100,8 +81,3 @@ BEGIN CATCH
     IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
     THROW;
 END CATCH;
-
--- 4. Mostrar las claves solo despues de confirmar todos los cambios.
-SELECT nombre AS [Login], clave_nueva AS [Clave nueva],
-       CASE WHEN clave_nueva IS NULL THEN 'Existente' ELSE 'Creado' END AS Estado
-FROM @cuentas ORDER BY id;
