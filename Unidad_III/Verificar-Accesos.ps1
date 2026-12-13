@@ -1,4 +1,4 @@
-# Ejecutar con PowerShell 7 (pwsh) despues de Instalar-Accesos.ps1.
+# Pruebas opcionales con PowerShell 7 despues de ejecutar ANDISA_accesos.sql.
 # Cada prueba usa una transaccion que se revierte, incluso ante un error inesperado.
 $ErrorActionPreference = 'Stop'
 
@@ -28,7 +28,12 @@ function Test-Operacion($Conexion, $Nombre, $SQL, [int[]]$ErroresEsperados = @()
 $carpeta = Join-Path $env:LOCALAPPDATA 'ANDISA\MSSQLLocalDB'
 foreach ($perfil in 'mostrador','flota','auditoria') {
     $cuenta = "andisa_$perfil"
-    $credencial = Import-Clixml -LiteralPath (Join-Path $carpeta "$cuenta.xml")
+    $ruta = Join-Path $carpeta "$cuenta.xml"
+    $credencial = if (Test-Path -LiteralPath $ruta) {
+        Import-Clixml -LiteralPath $ruta
+    } else {
+        [PSCredential]::new($cuenta, (Read-Host "Clave de $cuenta" -AsSecureString))
+    }
     $credencial.Password.MakeReadOnly()
     $login = [System.Data.SqlClient.SqlCredential]::new($cuenta, $credencial.Password)
     $cn = [System.Data.SqlClient.SqlConnection]::new('Server=(localdb)\MSSQLLocalDB;Database=ANDISA', $login)
