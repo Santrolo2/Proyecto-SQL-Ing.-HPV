@@ -18,11 +18,23 @@
 <section id="access">
 <header><svg><use href="#logo"/></svg><div><strong>SISTEMA ANDISA</strong><small>Conexión a SQL Server</small></div></header>
 <form id="login">
-<div class="info"><b>Base de datos · ANDISA</b><small>Se usará tu cuenta actual de Windows.</small></div>
-<label>Servidor e instancia<input name="server" required value="(localdb)\MSSQLLocalDB"></label>
-<button class="primary">Conectar</button>
+<label>Autenticación<select name="auth"><option value="sql">SQL Server · Usuario y contraseña</option><option value="windows">Windows</option><option value="guardada">Cuenta guardada en este equipo</option></select></label>
+<div id="localLogin">
+<label>Usuario<select name="perfil"><option value="andisa_mostrador">Mostrador · andisa_mostrador</option><option value="andisa_flota">Flota · andisa_flota</option><option value="andisa_auditoria">Auditoría · andisa_auditoria</option></select></label>
+<div class="info"><b>ANDISA · MSSQLLocalDB</b><small>SQL Server comprobará la contraseña guardada en tu perfil de Windows.</small></div>
+</div>
+<div id="manualLogin" hidden>
+<label>Conectividad<select name="provider"><option value="3">SQL Server · SqlClient</option><option value="1">ODBC · Driver 17 o DSN</option><option value="2">OLE DB · SQLOLEDB</option></select></label>
+<div class="pair"><label><span id="serverLabel">Servidor</span><input name="server" required value="(localdb)"></label>
+<label>Instancia<input name="instance" value="MSSQLLocalDB"></label></div>
+<label>Base de datos<input name="database" required value="ANDISA"></label>
+<label>Usuario<input list="accounts" name="user" required autocomplete="off" placeholder="Selecciona o escribe tu usuario"></label>
+<datalist id="accounts"><option value="andisa_mostrador"><option value="andisa_flota"><option value="andisa_auditoria"></datalist>
+<label>Contraseña<input name="password" required type="password" autocomplete="off"></label>
+</div>
+<button class="primary">Iniciar sesión</button>
 </form>
-<footer>Autenticación de Windows</footer>
+<footer>ANDISA · Renta de vehículos</footer>
 </section>
 <div id="workspace" hidden>
 <aside><strong>Sistema ANDISA</strong>
@@ -31,6 +43,8 @@
 <button data-tab="renta"><svg><use href="#key"/></svg>Operación</button>
 <button data-tab="taller"><svg><use href="#key"/></svg>Flota</button>
 <button data-tab="reporte"><svg><use href="#doc"/></svg>Reportes</button>
+<button data-tab="inventario"><svg><use href="#grid"/></svg>Vehículos</button>
+<button data-tab="bitacora"><svg><use href="#doc"/></svg>Bitácora</button>
 </nav>
 <small id="account"></small><button id="logout"><svg><use href="#out"/></svg>Cerrar sesión</button></aside>
 <main>
@@ -57,7 +71,8 @@
 <form id="rent" class="panel">
 <label>Cliente<select name="cliente" required></select></label>
 <label>Empleado<select name="empleado" required></select></label>
-<label>Vehículo y sucursal<select name="eco" required></select></label>
+<label>Sucursal<select name="sucursal" required></select></label>
+<label>Vehículo disponible<select name="eco" required></select></label>
 <label>Inicio<input type="date" name="inicio" required></label>
 <label>Fin<input type="date" name="fin" required></label>
 <label>Pago inicial (MXN)<input name="pago" type="number" min="0" step=".01" value="0" required></label>
@@ -65,14 +80,22 @@
 </form>
 <h2 id="recent"></h2><div class="list"></div></section>
 <section id="taller"><h1>Mantenimiento de flota</h1>
-<form id="maintain" class="panel"><label>Vehículo<select name="eco" required></select></label><label>Descripción<input name="descripcion" maxlength="80" required></label><label>Costo (MXN)<input name="costo" required type="number" min="0" step=".01"></label>
-<div class="actions"><button class="primary">Registrar mantenimiento</button></div></form>
+<form id="maintain" class="panel">
+<label>Vehículo<select name="eco" required></select></label>
+<label>Descripción<input name="descripcion" maxlength="80" required></label>
+<button class="primary">Registrar mantenimiento</button></form>
+<form id="finish" class="panel">
+<label>Folio abierto<select name="folio" required></select></label>
+<label>Costo final (MXN)<input name="costo" required type="number" min="0" step=".01"></label>
+<button class="green">Finalizar mantenimiento</button></form>
 <h2>Historial de mantenimiento</h2><div class="list"></div></section>
 <section id="reporte"><h1>Reporte de movimientos de renta</h1>
 <form id="filters" class="panel"><label>Fecha inicial<input type="date" name="desde"></label><label>Fecha final<input type="date" name="hasta"></label><label>Tipo<select name="tipo"><option value="">Todos</option><option>CARGO RENTA</option><option>PAGO</option><option>MULTA / CARGO EXTRA</option></select></label>
 <label>Buscar<input type="search" name="texto" placeholder="Cliente, unidad o contrato"></label>
 <div class="actions"><button class="primary">Generar reporte</button><button class="excel" type="button" id="export">Exportar CSV para Excel</button></div></form>
 <div class="list"></div></section>
+<section id="inventario"><h1>Inventario de vehículos</h1><div class="list"></div></section>
+<section id="bitacora"><h1>Bitácora de cambios</h1><h2>Últimos 10 registros</h2><div class="list"></div></section>
 </main></div>
 <div id="message" role="status" hidden></div>
 </body></html>

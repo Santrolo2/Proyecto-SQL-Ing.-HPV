@@ -22,9 +22,9 @@ sealed class Ventana : Form
 
     public Ventana()
     {
-        Text = "Sistema ANDISA — Conexión | SQL Server";
+        Text = "Sistema ANDISA — Inicio de sesión | SQL Server";
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new(436, 390);
+        ClientSize = new(486, 604);
         MinimumSize = Size;
         Controls.Add(browser);
         FormClosed += (_, _) => db.Dispose();
@@ -38,6 +38,8 @@ sealed class Ventana : Form
                 web.SetVirtualHostNameToFolderMapping("andisa.local", Path.Combine(AppContext.BaseDirectory, "web"), CoreWebView2HostResourceAccessKind.Deny);
                 web.Settings.AreDefaultContextMenusEnabled = web.Settings.AreBrowserAcceleratorKeysEnabled = false;
                 web.Settings.AreDevToolsEnabled = false;
+                web.Settings.IsPasswordAutosaveEnabled = false;
+                web.Settings.IsGeneralAutofillEnabled = false;
                 web.NavigationStarting += (_, e) => e.Cancel = e.Uri != Home;
                 web.NewWindowRequested += (_, e) => e.Handled = true;
                 web.WebMessageReceived += Receive;
@@ -51,12 +53,12 @@ sealed class Ventana : Form
     {
         WindowState = FormWindowState.Normal;
         MinimumSize = Size.Empty;
-        ClientSize = logged ? new(1100, 680) : new(436, 390);
+        ClientSize = logged ? new(1100, 680) : new(486, 604);
         MinimumSize = logged ? new(870, 590) : Size;
         var bounds = Screen.FromControl(this).WorkingArea;
         Size = new(Math.Min(Width, bounds.Width), Math.Min(Height, bounds.Height));
         CenterToScreen();
-        Text = logged ? "Sistema ANDISA — Renta de vehículos | SQL Server" : "Sistema ANDISA — Conexión | SQL Server";
+        Text = logged ? "Sistema ANDISA — Renta de vehículos | SQL Server" : "Sistema ANDISA — Inicio de sesión | SQL Server";
     }
 
     async void Receive(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
@@ -71,6 +73,7 @@ sealed class Ventana : Form
             object? data = null;
             if (action == "export")
             {
+                db.Autorizar(action);
                 using var dialog = new SaveFileDialog { Filter = "CSV para Excel|*.csv", FileName = "Movimientos-ANDISA.csv" };
                 if (dialog.ShowDialog(this) == DialogResult.OK)
                 {
@@ -85,12 +88,12 @@ sealed class Ventana : Form
         catch (SqlException ex)
         {
             response = new { error = ex.Number switch {
-                18456 => "SQL Server rechazó las credenciales.",
+                18456 => "SQL Server rechazó el usuario o la contraseña. Verifica la cuenta y la autenticación seleccionadas.",
                 229 or 230 => "Tu cuenta no tiene permiso para esta acción.",
                 2627 or 2601 => "Ya existe un cliente con esa licencia.",
                 547 => "Revisa las relaciones y el saldo. No se puede eliminar un cliente con contratos ni pagar de más.",
                 _ => ex.Message
-            }};
+            }, original = ex.Message };
         }
         catch (Exception ex) { response = new { error = ex.Message }; }
         finally { busy = false; }

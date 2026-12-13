@@ -7,8 +7,11 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Acceso.cs" Link="Acceso.cs" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.4" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4191.47" />
+    <PackageReference Include="System.Data.Odbc" Version="10.0.1" />
+    <PackageReference Include="System.Data.OleDb" Version="10.0.1" />
     <Content Include="web/**/*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <Target Name="SoloWinForms" BeforeTargets="ResolveAssemblyReferences">

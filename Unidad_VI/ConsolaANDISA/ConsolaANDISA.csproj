@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Acceso.cs" Link="Acceso.cs" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.4" />
     <PackageReference Include="System.Data.Odbc" Version="10.0.1" />
     <PackageReference Include="System.Data.OleDb" Version="10.0.1" />

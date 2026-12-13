@@ -55,3 +55,13 @@ tr[tabindex]:hover,tbody tr.selected{background:#dceaff}
 #message.error{background:#972638}
 body.busy{cursor:progress}body.busy>*{pointer-events:none}
 @media(max-width:960px){#workspace{grid-template-columns:150px 1fr}aside strong{font-size:15px}main{padding:14px}.panel{gap:9px;padding:12px}th,td{padding:6px}#filters{grid-template-columns:1fr 1fr}}
+
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#manualLogin,#localLogin{display:grid;gap:10px}
+#localLogin .info{margin:8px 0;line-height:1.5}
+#maintain,#finish{grid-template-columns:1.2fr 1.5fr 1.2fr;align-items:end}
+#maintain button,#finish button{min-height:35px}
+#account{white-space:pre-line;line-height:1.6}
+#rent label:has([name=eco]){grid-column:span 2}
+#rent .actions{flex-wrap:wrap}
+@media(max-width:960px){#maintain,#finish{grid-template-columns:1fr 1fr}#maintain button,#finish button{grid-column:1/-1}}

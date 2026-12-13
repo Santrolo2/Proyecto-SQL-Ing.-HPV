@@ -4,7 +4,7 @@ const login=$('login'), client=$('client'), rent=$('rent'), filters=$('filters')
 const money = n => n.toLocaleString('es-MX',{style:'currency',currency:'MXN'});
 const date = d => [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 const fields = form => Object.fromEntries(new FormData(form));
-let clients=[], cars=[], report=[], timer, pending;
+let rights={}, clients=[], cars=[], report=[], timer, pending;
 function notify(text, error=false){
   clearTimeout(timer);
   $('message').textContent=text;
@@ -19,7 +19,7 @@ function request(action, data={}){
   });
 }
 window.chrome.webview.addEventListener('message',({data})=>{
-  if(data.error) pending.reject(new Error(data.error));
+  if(data.error) pending.reject(new Error(data.original && data.original!==data.error ? data.error+" "+data.original : data.error));
   else pending.resolve(data.data);
 });
 async function run(fn){
@@ -45,7 +45,11 @@ function el(tag,text){
 const movements={nummov:'Folio',fechamov:'Fecha',numcontrato:'Contrato',nomcliente:'Cliente',numeco:'Unidad',tipo_movimiento:'Tipo',monto:'Monto',estatus_contrato:'Estado'};
 function cell(key,value){
   if(['monto','costo','tarifa'].includes(key)) return money(value);
-  if(key.startsWith('fecha')) return value.slice(0,10).split('-').reverse().join('/');
+  if(key.startsWith('fecha')){
+    if(!value)return 'Abierto';
+    const day=value.slice(0,10).split('-').reverse().join('/');
+    return key==='fecha_reg'?day+' '+value.slice(11,19):day;
+  }
   if(key==='estatus_contrato') return value==='A'?'Activo':'Cerrado';
   return value;
 }
@@ -84,11 +88,39 @@ function table(tab,rows,cols,select,total=''){
   render(0);
 }
 const tabs=[...document.querySelectorAll('nav button')];
+login.auth.onchange=()=>{
+  const saved=login.auth.value==='guardada';
+  const windows=login.auth.value==='windows';
+  $('localLogin').hidden=!saved;
+  $('manualLogin').hidden=saved;
+  login.perfil.disabled=!saved;
+  for(const field of $('manualLogin').querySelectorAll('select,input'))field.disabled=saved;
+  login.user.disabled=login.password.disabled=windows||saved;
+  login.user.value=login.password.value='';
+  login.user.placeholder=windows?'Cuenta actual de Windows':'Selecciona o escribe tu usuario';
+};
+login.auth.onchange();
+login.provider.onchange=login.server.oninput=()=>{
+  const odbc=login.provider.value==='1';
+  $('serverLabel').textContent=odbc?'Servidor o DSN=nombre':'Servidor';
+  login.instance.readOnly=odbc && /^dsn=/i.test(login.server.value);
+  if(login.instance.readOnly || (login.server.value!=='(localdb)' && login.instance.value==='MSSQLLocalDB'))login.instance.value='';
+  if(login.server.value==='(localdb)'&&!login.instance.value)login.instance.value='MSSQLLocalDB';
+};
 submit(login,async()=>{
-  const {cuenta}=await request('login',fields(login));
-  $('account').textContent=cuenta;
+  const input=fields(login);
+  login.password.value='';
+  const {cuenta,permisos,baseDatos}=await request('login',input);
+  rights=permisos;
+  for(const b of tabs)b.hidden=!rights[b.dataset.tab];
+  client.hidden=!rights.detalle;
+  $('search').placeholder=rights.detalle?'Buscar cliente o licencia':'Buscar por ID o nombre';
+  $('maintain').hidden=!rights.abrir;
+  $('finish').hidden=!rights.cerrar;
+  const provider=input.auth==='guardada'?'SQL Server':login.provider.selectedOptions[0].text.split(' · ')[0];
+  $('account').textContent=cuenta+'\n'+baseDatos+' · '+provider;
   $('access').hidden=true;$('workspace').hidden=false;
-  await openTab('catalogo');
+  await openTab(tabs.find(b=>!b.hidden).dataset.tab);
 });
 $('logout').onclick=()=>run(async()=>{await request('logout');location.reload()});
 for(const b of tabs)b.onclick=()=>run(()=>{notify('');return openTab(b.dataset.tab)});
@@ -98,7 +130,11 @@ async function openTab(tab){
     $(b.dataset.tab).hidden=b.dataset.tab!==tab;
   }
   $(tab).querySelector('.list').replaceChildren();
-  if(tab==='catalogo'){
+  if(tab==='inventario'){
+    table(tab,await request('inventory'),{numeco:'Unidad',marca:'Marca',modelo:'Modelo'});
+  }else if(tab==='bitacora'){
+    table(tab,await request('audit'),{fecha_reg:'Fecha y hora',tabla_afectada:'Tabla',accion:'Acción',referencia:'Referencia'});
+  }else if(tab==='catalogo'){
     client.reset();
     $('search').value='';
     clients=await request('clients');
@@ -107,21 +143,27 @@ async function openTab(tab){
   else if(tab==='taller'){
     const data=await request('service');
     options($('maintain').eco,data.cars);
-    table(tab,data.rows,{idmanto:'Folio',numeco:'Unidad',fechaini:'Inicio',descripcion:'Descripción',costo:'Costo'});
+    const abiertos=data.rows.filter(r=>!r.fechafin).map(r=>({id:r.idmanto,label:'#'+r.idmanto+' · '+r.numeco+' · '+r.descripcion}));
+    options($('finish').folio,abiertos);
+    $('finish').querySelector('button').disabled=!abiertos.length;
+    table(tab,data.rows,{idmanto:'Folio',numeco:'Unidad',fechaini:'Inicio',fechafin:'Fin',descripcion:'Descripción',costo:'Costo'});
   }else{
     rent.reset();
     const data=await request('options');
     cars=data.cars;
     options(rent.cliente,data.clients);options(rent.empleado,data.staff);options(rent.eco,cars);
+    options(rent.sucursal,data.branches);
+    syncBranch();
     quote();
-    $('recent').textContent='Movimientos recientes';
+    $('recent').textContent=rights.reporte?'Movimientos recientes':'Vehículos disponibles';
+    if(!rights.reporte)return table(tab,cars,{label:'Unidad y sucursal',tarifa:'Tarifa diaria'});
     table(tab,(await request('report',{desde:'',hasta:'',tipo:'',texto:''})).slice(0,8),movements);
   }
 }
 function enableEdit(selected){
-  client.querySelector('[value=add]').disabled=selected;
-  client.querySelector('[value=edit]').disabled=!selected;
-  client.querySelector('[value=delete]').disabled=!selected;
+  client.querySelector('[value=add]').disabled=selected||!rights.alta;
+  client.querySelector('[value=edit]').disabled=!selected||!rights.cambio;
+  client.querySelector('[value=delete]').disabled=!selected||!rights.baja;
   $('clientTitle').textContent=selected?'Cliente seleccionado · '+client.clave.value:'Clientes registrados';
 }
 client.onreset=()=>{
@@ -133,6 +175,7 @@ function showClients(){
   const text=$('search').value.toLowerCase();
   const rows=clients.filter(r=>[r.clave,r.nomcompleto,r.licencia].join(' ').toLowerCase().includes(text));
   const columns={clave:'ID',nomcompleto:'Nombre completo'};
+  if(!rights.detalle)return table("catalogo",rows,columns);
   Object.assign(columns,{genero:'Género',edad:'Edad',licencia:'Licencia',telefono:'Teléfono',email:'Correo'});
   table('catalogo',rows,columns,row=>{
     for(const input of client.querySelectorAll('[name]')) input.value=String(row[input.name]??'').split('T00:00:00')[0];
@@ -165,11 +208,22 @@ function quote(){
   $('quote').textContent=car?'Renta estimada · '+money(total):'Sin vehículos disponibles';
   rent.querySelector('button').disabled=!car;
 }
+function syncBranch(){
+  const car=cars.find(c=>c.id===rent.eco.value);
+  if(car)rent.sucursal.value=car.numsuc;
+}
+rent.eco.onchange=syncBranch;
 rent.oninput=quote;
-rent.onreset=()=>setTimeout(quote);
-for(const [id,tab] of [['rent','renta'],['maintain','taller']]){
+rent.onreset=()=>setTimeout(()=>{syncBranch();quote()});
+for(const [id,tab] of [['rent','renta'],['maintain','taller'],['finish','taller']]){
   submit($(id),async()=>{
-    notify(await request(id,fields($(id))));
+    const data=fields($(id));
+    const summary=id==='rent'
+      ? 'Registrar renta de '+data.eco+' para cliente '+data.cliente+' en sucursal '+data.sucursal+' del '+data.inicio+' al '+data.fin+' con anticipo de '+money(Number(data.pago))
+      : id==='finish'?'Finalizar mantenimiento #'+data.folio+' por '+money(Number(data.costo))
+      : 'Registrar mantenimiento de '+data.eco+' · '+data.descripcion;
+    if(!confirm('¿'+summary+'?'))return;
+    notify(await request(id,data));
     $(id).reset();
     await openTab(tab);
   });

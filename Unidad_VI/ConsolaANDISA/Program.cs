@@ -1,7 +1,4 @@
 using System.Data.Common;
-using System.Data.Odbc;
-using System.Data.OleDb;
-using System.Diagnostics;
 using System.Text;
 using Microsoft.Data.SqlClient;
 
@@ -46,25 +43,21 @@ static string Leer(string pregunta, string predeterminado = "")
     return valor == "" ? predeterminado : valor;
 }
 
-// SQLOLEDB necesita el canal que LocalDB asigna al iniciar la instancia.
-static string CanalLocal(string instancia)
+static string LeerClave()
 {
-    var inicio = new ProcessStartInfo("SqlLocalDB") { RedirectStandardOutput = true, UseShellExecute = false };
-    inicio.ArgumentList.Add("start");
-    inicio.ArgumentList.Add(instancia);
-    using var proceso = Process.Start(inicio)!;
-    string salida = proceso.StandardOutput.ReadToEnd();
-    proceso.WaitForExit();
-    if (proceso.ExitCode != 0) throw new Exception(salida);
-    inicio.ArgumentList[0] = "info";
-    using var info = Process.Start(inicio)!;
-    string datos = info.StandardOutput.ReadToEnd();
-    int pos = datos.IndexOf("np:", StringComparison.OrdinalIgnoreCase);
-    if (pos < 0) throw new Exception(datos);
-    return datos[pos..].Split('\r', '\n')[0].Trim();
+    Texto("  Contraseña: ", ConsoleColor.Cyan, false);
+    if (Console.IsInputRedirected) return Console.ReadLine() ?? throw new EndOfStreamException();
+    var clave = new StringBuilder();
+    while (true)
+    {
+        var tecla = Console.ReadKey(true);
+        if (tecla.Key == ConsoleKey.Enter) { Console.WriteLine(); return clave.ToString(); }
+        if (tecla.Key == ConsoleKey.Backspace) { if (clave.Length > 0) clave.Length--; }
+        else if (!char.IsControl(tecla.KeyChar)) clave.Append(tecla.KeyChar);
+    }
 }
 
-static void Sesion(string tipo)
+static void Sesion(string tipo, bool sql)
 {
     string proveedor = tipo switch { "1" => "ODBC", "2" => "OLE DB", _ => "SQL Server" };
     Pantalla($"02 / Servidor y base de datos    ·    {proveedor}");
@@ -73,50 +66,17 @@ static void Sesion(string tipo)
     bool local = servidor.Equals("(localdb)", StringComparison.OrdinalIgnoreCase);
     string instancia = Leer(local ? "Instancia [MSSQLLocalDB]" : "Instancia", local ? "MSSQLLocalDB" : "");
     string baseDatos = Leer("Base de datos [ANDISA]", "ANDISA");
-    string origen = instancia == "" ? servidor : servidor + "\\" + instancia;
-    Texto("\n  Conectando con Windows...", ConsoleColor.Yellow);
-
-    using DbConnection conexion = tipo switch
-    {
-        "1" => new OdbcConnection(),
-        "2" => new OleDbConnection(),
-        "3" => new SqlConnection(),
-        _ => throw new ArgumentException("Elige 1, 2 o 3.")
-    };
-
-    DbConnectionStringBuilder datos = tipo == "1" ? new OdbcConnectionStringBuilder() : new();
-    if (tipo == "1")
-    {
-        if (servidor.StartsWith("DSN=", StringComparison.OrdinalIgnoreCase))
-            datos["DSN"] = servidor[4..];
-        else
-        {
-            datos["Driver"] = "ODBC Driver 17 for SQL Server";
-            datos["Server"] = origen;
-        }
-        datos["Database"] = baseDatos;
-        datos["Trusted_Connection"] = "Yes";
-    }
-    else
-    {
-        if (tipo == "2") datos["Provider"] = "SQLOLEDB";
-        if (tipo == "3" && local) datos["TrustServerCertificate"] = true;
-        datos["Data Source"] = tipo == "2" && local ? CanalLocal(instancia) : origen;
-        datos["Initial Catalog"] = baseDatos;
-        datos["Integrated Security"] = "SSPI";
-    }
-    conexion.ConnectionString = datos.ConnectionString;
-    conexion.Open();
-    using var identidad = conexion.CreateCommand();
-    identidad.CommandText = "SELECT ORIGINAL_LOGIN()";
-    string cuenta = Convert.ToString(identidad.ExecuteScalar())!;
+    string? usuario = sql ? Leer("Usuario SQL") : Interactiva() ? Leer("Usuario SQL [Enter para Windows]") : null;
+    if (!sql && usuario == "") usuario = null;
+    using var conexion = Acceso.Conectar(tipo, servidor, instancia, baseDatos, usuario, usuario == null ? null : LeerClave());
+    var permisos = Acceso.Permisos(conexion, out string cuenta);
     do
     {
         Pantalla($"03 / Operaciones    ·    {proveedor}");
-        Texto($"  {conexion.Database}  ·  Windows: {cuenta}\n", ConsoleColor.Green);
+        Texto($"  {conexion.Database}  ·  Usuario: {cuenta}\n", ConsoleColor.Green);
         try
         {
-            if (!Operacion(conexion)) return;
+            if (!Operacion(conexion, permisos)) return;
         }
         catch (Exception error) when (error is not EndOfStreamException && conexion.State == System.Data.ConnectionState.Open)
         {
@@ -126,30 +86,37 @@ static void Sesion(string tipo)
     } while (Interactiva());
 }
 
-static bool Operacion(DbConnection conexion)
+static bool Operacion(DbConnection conexion, Dictionary<string,bool> permisos)
 {
     using var consulta = conexion.CreateCommand();
-    consulta.CommandText = "SELECT numeco, marca, modelo FROM dbo.vehiculos ORDER BY numeco";
-    Texto($"  {"Unidad",-15}{"Marca",-24}Modelo");
-    Separador();
-    int total = 0;
-    using (var filas = consulta.ExecuteReader())
-        while (filas.Read())
-        {
-            Console.WriteLine($"  {filas[0],-15}{filas[1],-24}{filas[2]}");
-            total++;
-        }
-    Separador();
-    Console.WriteLine($"  Total de vehículos: {total}\n");
-
-    Opcion("1", "Registrar mantenimiento");
-    Opcion("2", "Finalizar mantenimiento y guardar costo");
-    Opcion("3", "Registrar renta");
-    Opcion("4", "Consultar bitácora de cambios");
-    Opcion("5", "Consultar historial de mantenimientos");
+    if (permisos["inventario"])
+    {
+        consulta.CommandText = "SELECT numeco, marca, modelo FROM dbo.vehiculos ORDER BY numeco";
+        Texto($"  {"Unidad",-15}{"Marca",-24}Modelo");
+        Separador();
+        int total = 0;
+        using (var filas = consulta.ExecuteReader())
+            while (filas.Read())
+            {
+                Console.WriteLine($"  {filas[0],-15}{filas[1],-24}{filas[2]}");
+                total++;
+            }
+        Separador();
+        Console.WriteLine($"  Total de vehículos: {total}\n");
+    }
+    var acciones = new Dictionary<string,string> {
+        ["1"]="abrir", ["2"]="cerrar", ["3"]="renta", ["4"]="bitacora", ["5"]="taller"
+    };
+    if (permisos[acciones["1"]]) Opcion("1", "Registrar mantenimiento");
+    if (permisos[acciones["2"]]) Opcion("2", "Finalizar mantenimiento y guardar costo");
+    if (permisos[acciones["3"]]) Opcion("3", "Registrar renta");
+    if (permisos[acciones["4"]]) Opcion("4", "Consultar bitácora de cambios");
+    if (permisos[acciones["5"]]) Opcion("5", "Consultar historial de mantenimientos");
     Opcion("0", "Desconectar");
     string accion = Leer("Operación [0]", "0");
     if (accion == "0") return false;
+    if (!acciones.TryGetValue(accion, out var permiso) || !permisos[permiso])
+        throw new UnauthorizedAccessException("Opción no disponible para esta cuenta.");
     if (accion == "4")
     {
         Pantalla("Bitácora  /  Últimos 10 cambios");
@@ -281,7 +248,7 @@ while (true)
         string tipo = Leer("Opción");
         if (tipo == "0") { if (Interactiva()) Console.Clear(); break; }
         if (tipo is not ("1" or "2" or "3")) throw new ArgumentException("Elige del 0 al 3.");
-        Sesion(tipo);
+        Sesion(tipo, args.Contains("--sql"));
     }
     catch (EndOfStreamException) { break; }
     catch (Exception error)
