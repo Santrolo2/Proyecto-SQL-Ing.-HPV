@@ -21,3 +21,7 @@ INSERT INTO vehiculos (numeco, numsuc, idcat, marca, modelo, anio, placas) VALUE
 ('ECO-01', 101, 1, 'NISSAN', 'VERSA', 2023, 'RTA-101A'),
 ('ECO-02', 101, 2, 'TOYOTA', 'COROLLA', 2024, 'RTA-102B'),
 ('ECO-03', 102, 3, 'KIA', 'SPORTAGE', 2023, 'RTA-103C');
+
+INSERT INTO vehiculo_estado (numeco, estatus, saldo_pendiente)
+SELECT numeco, 'D', 0
+FROM vehiculos;

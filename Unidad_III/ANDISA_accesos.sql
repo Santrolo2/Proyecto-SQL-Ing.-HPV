@@ -1,8 +1,26 @@
--- Unidad III | ANDISA. Ejecutar Instalar-Accesos.ps1 para crear las cuentas.
--- En SSMS se puede reaplicar este archivo una vez que existan los tres logins.
-USE ANDISA;
+-- Unidad III | ANDISA. Ejecutar con una cuenta propietaria:
+-- sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -i Unidad_III\ANDISA_accesos.sql
+-- Credenciales de demostracion. No utilizar estas claves en produccion.
+USE master;
 SET XACT_ABORT ON;
 BEGIN TRANSACTION;
+
+IF SUSER_ID(N'andisa_mostrador') IS NULL
+    CREATE LOGIN andisa_mostrador WITH PASSWORD = 'Demo#2026_1', DEFAULT_DATABASE = ANDISA, CHECK_POLICY = ON;
+ELSE
+    ALTER LOGIN andisa_mostrador WITH PASSWORD = 'Demo#2026_1', DEFAULT_DATABASE = ANDISA;
+
+IF SUSER_ID(N'andisa_flota') IS NULL
+    CREATE LOGIN andisa_flota WITH PASSWORD = 'Demo#2026_2', DEFAULT_DATABASE = ANDISA, CHECK_POLICY = ON;
+ELSE
+    ALTER LOGIN andisa_flota WITH PASSWORD = 'Demo#2026_2', DEFAULT_DATABASE = ANDISA;
+
+IF SUSER_ID(N'andisa_auditoria') IS NULL
+    CREATE LOGIN andisa_auditoria WITH PASSWORD = 'Demo#2026_3', DEFAULT_DATABASE = ANDISA, CHECK_POLICY = ON;
+ELSE
+    ALTER LOGIN andisa_auditoria WITH PASSWORD = 'Demo#2026_3', DEFAULT_DATABASE = ANDISA;
+
+USE ANDISA;
 
 IF DATABASE_PRINCIPAL_ID(N'rol_mostrador') IS NULL CREATE ROLE rol_mostrador AUTHORIZATION dbo;
 IF DATABASE_PRINCIPAL_ID(N'rol_flota') IS NULL CREATE ROLE rol_flota AUTHORIZATION dbo;

@@ -45,7 +45,6 @@ sealed class Datos : IDisposable
     {
         Dispose();
         connection = p["auth"] switch {
-            "guardada" => CuentaLocal.Abrir(p["perfil"]),
             "windows" => Acceso.Conectar(p["provider"],p["server"],p["instance"],p["database"],null,null),
             "sql" => Acceso.Conectar(p["provider"],p["server"],p["instance"],p["database"],p["user"],p["password"]),
             _ => throw new ArgumentException("Elige una autenticación.")
@@ -53,8 +52,6 @@ sealed class Datos : IDisposable
         try
         {
             permisos = Acceso.Permisos(connection, out var cuenta);
-            if (p["auth"]=="guardada" && cuenta!=p["perfil"])
-                throw new UnauthorizedAccessException("SQL Server devolvió una cuenta distinta de la seleccionada.");
             return new { cuenta, permisos, baseDatos=connection.Database };
         }
         catch { Dispose(); throw; }

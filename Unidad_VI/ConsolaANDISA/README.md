@@ -3,12 +3,12 @@
 En Windows, con .NET 10 y ANDISA instalada, ejecuta desde la raíz del proyecto
 
 ```powershell
-dotnet run -c Release --project Unidad_VI/ConsolaANDISA
+dotnet run -c Release --project Unidad_VI/ConsolaANDISA -- --sql
 ```
 
 1. Elige 1 para ODBC Driver 17, 2 para OLE DB (SQLOLEDB) o 3 para SQL Server.
 2. Indica servidor, instancia y base de datos. Pulsa Enter tres veces para usar `(localdb)`, `MSSQLLocalDB` y `ANDISA`. Para ODBC con origen configurado, escribe `DSN=nombre` en servidor y deja la instancia vacía.
-3. La conexión usa la cuenta actual de Windows. El menú muestra la identidad confirmada por SQL Server. Todas las opciones están visibles y SQL Server aplica los permisos de esa cuenta.
+3. Indica uno de los usuarios y su contraseña de demostración definidos en `Unidad_III/ANDISA_accesos.sql`. El menú muestra la identidad confirmada por SQL Server y aplica los permisos de esa cuenta.
 
 | Opción | Operación |
 |---|---|

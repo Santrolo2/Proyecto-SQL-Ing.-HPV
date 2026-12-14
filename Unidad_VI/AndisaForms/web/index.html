@@ -18,12 +18,8 @@
 <section id="access">
 <header><svg><use href="#logo"/></svg><div><strong>SISTEMA ANDISA</strong><small>Conexión a SQL Server</small></div></header>
 <form id="login">
-<label>Autenticación<select name="auth"><option value="sql">SQL Server · Usuario y contraseña</option><option value="windows">Windows</option><option value="guardada">Cuenta guardada en este equipo</option></select></label>
-<div id="localLogin">
-<label>Usuario<select name="perfil"><option value="andisa_mostrador">Mostrador · andisa_mostrador</option><option value="andisa_flota">Flota · andisa_flota</option><option value="andisa_auditoria">Auditoría · andisa_auditoria</option></select></label>
-<div class="info"><b>ANDISA · MSSQLLocalDB</b><small>SQL Server comprobará la contraseña guardada en tu perfil de Windows.</small></div>
-</div>
-<div id="manualLogin" hidden>
+<label>Autenticación<select name="auth"><option value="sql">SQL Server · Usuario y contraseña</option><option value="windows">Windows</option></select></label>
+<div id="manualLogin">
 <label>Conectividad<select name="provider"><option value="3">SQL Server · SqlClient</option><option value="1">ODBC · Driver 17 o DSN</option><option value="2">OLE DB · SQLOLEDB</option></select></label>
 <div class="pair"><label><span id="serverLabel">Servidor</span><input name="server" required value="(localdb)"></label>
 <label>Instancia<input name="instance" value="MSSQLLocalDB"></label></div>

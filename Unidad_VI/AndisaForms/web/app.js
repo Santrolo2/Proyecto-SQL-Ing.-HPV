@@ -89,13 +89,8 @@ function table(tab,rows,cols,select,total=''){
 }
 const tabs=[...document.querySelectorAll('nav button')];
 login.auth.onchange=()=>{
-  const saved=login.auth.value==='guardada';
   const windows=login.auth.value==='windows';
-  $('localLogin').hidden=!saved;
-  $('manualLogin').hidden=saved;
-  login.perfil.disabled=!saved;
-  for(const field of $('manualLogin').querySelectorAll('select,input'))field.disabled=saved;
-  login.user.disabled=login.password.disabled=windows||saved;
+  login.user.disabled=login.password.disabled=windows;
   login.user.value=login.password.value='';
   login.user.placeholder=windows?'Cuenta actual de Windows':'Selecciona o escribe tu usuario';
 };
@@ -117,7 +112,7 @@ submit(login,async()=>{
   $('search').placeholder=rights.detalle?'Buscar cliente o licencia':'Buscar por ID o nombre';
   $('maintain').hidden=!rights.abrir;
   $('finish').hidden=!rights.cerrar;
-  const provider=input.auth==='guardada'?'SQL Server':login.provider.selectedOptions[0].text.split(' · ')[0];
+  const provider=login.provider.selectedOptions[0].text.split(' · ')[0];
   $('account').textContent=cuenta+'\n'+baseDatos+' · '+provider;
   $('access').hidden=true;$('workspace').hidden=false;
   await openTab(tabs.find(b=>!b.hidden).dataset.tab);
