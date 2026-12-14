@@ -23,7 +23,7 @@ class Program
 {
     // ---------- Estado global ----------
     static string servidor = @"(localdb)\MSSQLLocalDB";
-    static bool authWindows = true;
+    static bool authWindows = false;
     static string usuario = "";
     static string password = "";
 
@@ -44,13 +44,14 @@ class Program
             Console.Clear();
             Titulo("ANDISA - CONEXIÓN A LA BASE DE DATOS");
             Console.WriteLine("  Servidor : " + servidor);
-            Console.WriteLine("  Acceso   : " + (authWindows ? "Autenticación de Windows" : "SQL Server (usuario: " + usuario + ")"));
+            Console.WriteLine("  Acceso   : " + (authWindows ? "Autenticación de Windows" : "SQL Server (usuario: " + (usuario == "" ? "sin configurar" : usuario) + ")"));
             Console.WriteLine();
             Console.WriteLine("  Conectar mediante:");
             Console.WriteLine("    1. Clases nativas de .NET (SqlClient)");
             Console.WriteLine("    2. OleDb");
             Console.WriteLine("    3. ODBC");
-            Console.WriteLine("    4. Cambiar servidor / usuario");
+            Console.WriteLine("    4. Configurar servidor / usuario SQL");
+            Console.WriteLine("  Usuarios y contraseñas: 5_ANDISA_roles_usuarios.sql");
             Console.WriteLine("    0. Salir");
             Console.WriteLine();
             Console.Write("  Opción: ");
@@ -61,6 +62,11 @@ class Program
 
             if (op == "1" || op == "2" || op == "3")
             {
+                if (!authWindows && (usuario == "" || password == ""))
+                {
+                    ConfigurarServidor();
+                    if (!authWindows && (usuario == "" || password == "")) continue;
+                }
                 Medio m = (Medio)int.Parse(op);
                 Console.WriteLine();
                 Console.WriteLine("  Intentando conectar por " + m + "...");
@@ -90,8 +96,9 @@ class Program
         string s = (Console.ReadLine() ?? "").Trim();
         if (s != "") servidor = s;
 
-        Console.Write("  ¿Usar autenticación de Windows? (S/N) [S]: ");
-        authWindows = (Console.ReadLine() ?? "").Trim().ToUpper() != "N";
+        Console.Write("  ¿Usar autenticación de Windows? (S/N) [" + (authWindows ? "S" : "N") + "]: ");
+        string respuesta = (Console.ReadLine() ?? "").Trim().ToUpper();
+        if (respuesta == "S" || respuesta == "N") authWindows = respuesta == "S";
 
         if (!authWindows)
         {

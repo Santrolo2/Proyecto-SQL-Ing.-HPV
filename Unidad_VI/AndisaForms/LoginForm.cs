@@ -4,12 +4,12 @@ public class LoginForm : Form
 {
     readonly TextBox txtServidor = new() { Text = @"(localdb)\MSSQLLocalDB", Dock = DockStyle.Fill };
     readonly ComboBox cboMedio = new() { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
-    readonly CheckBox chkWindows = new() { Text = "Autenticación de Windows", Checked = true, AutoSize = true };
-    readonly TextBox txtUsuario = new() { Dock = DockStyle.Fill, Enabled = false };
-    readonly TextBox txtPassword = new() { Dock = DockStyle.Fill, UseSystemPasswordChar = true, Enabled = false };
+    readonly CheckBox chkWindows = new() { Text = "Autenticación de Windows", Checked = false, AutoSize = true };
+    readonly TextBox txtUsuario = new() { Dock = DockStyle.Fill };
+    readonly TextBox txtPassword = new() { Dock = DockStyle.Fill, UseSystemPasswordChar = true };
     readonly Button btnConectar = new() { Text = "Iniciar sesión", Height = 34, Dock = DockStyle.Fill };
     readonly Button btnSalir = new() { Text = "Salir", Height = 34, Dock = DockStyle.Fill };
-    readonly Label lblEstado = new() { AutoSize = true, ForeColor = Color.Firebrick, MaximumSize = new Size(380, 0) };
+    readonly Label lblEstado = new() { AutoSize = true, ForeColor = Color.DimGray, MaximumSize = new Size(380, 0), Text = "Usa el usuario y la contraseña de 5_ANDISA_roles_usuarios.sql." };
 
     public LoginForm()
     {

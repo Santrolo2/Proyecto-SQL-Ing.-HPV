@@ -2,6 +2,8 @@
 
 La implementación nueva está en [AndisaForms](AndisaForms/) y [ANDISA_consola](ANDISA_consola/). Ambos proyectos usan .NET 10 y se conectan a la base `ANDISA` mediante SqlClient, OLE DB u ODBC. Al iniciar sesión se puede elegir autenticación de Windows o un usuario SQL definido en [5_ANDISA_roles_usuarios.sql](../5_ANDISA_roles_usuarios.sql).
 
+Para entrar con un perfil de la práctica, deja el servidor `(localdb)\MSSQLLocalDB`, elige **SqlClient** y escribe el usuario y la contraseña del script 5. En Forms, la casilla «Autenticación de Windows» debe quedar desmarcada. En consola, al elegir SqlClient se solicita el usuario SQL si aún no está configurado. Si quieres entrar con tu cuenta de Windows, marca esa casilla en Forms o elige `S` al configurar la consola.
+
 Para la demostración solicitada:
 
 1. **Seguridad:** inicia sesión con perfiles distintos y observa qué operaciones permite o rechaza SQL Server.
