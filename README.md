@@ -11,7 +11,7 @@ sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -f 65001 -i 1_ANDISA_tablas.sql
 sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -f 65001 -i 2_ANDISA_triggers.sql
 sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -f 65001 -i 3_ANDISA_vistas_procedimientos.sql
 sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -f 65001 -i 4_ANDISA_inserts.sql
-sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -f 65001 -i 5_ANDISA_roles_usuarios.sql
+sqlcmd -S "(localdb)\MSSQLLocalDB" -E -b -f 65001 -i Unidad_III/5_ANDISA_roles_usuarios.sql
 ```
 
 El orden importa: el trigger de vehículos crea su estado cuando se insertan los datos. Los scripts 1 y 4 son para una instalación nueva y no deben repetirse sobre tablas pobladas. Las contraseñas de demostración y los permisos de los tres perfiles están en el script 5. Cámbialas si el sistema se usa fuera de la práctica local.
