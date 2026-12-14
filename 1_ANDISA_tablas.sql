@@ -1,3 +1,7 @@
+/* =====================================================================
+   ANDISA - Renta de vehículos
+   SCRIPT 1 DE 5: Base de datos y tablas
+   ===================================================================== */
 USE master;
 GO
 
@@ -145,12 +149,14 @@ CREATE TABLE mantenimientos (
     CONSTRAINT ck_mantenimientos_costo CHECK (costo >= 0)
 );
 
+-- Bitácora de cambios (incluye el usuario que realizó la acción)
 CREATE TABLE auditoria_cambios (
     idaudit INT NOT NULL IDENTITY(1,1),
     tabla_afectada VARCHAR(30) NOT NULL,
     accion VARCHAR(15) NOT NULL,
     referencia VARCHAR(40) NOT NULL,
     fecha_reg SMALLDATETIME NOT NULL DEFAULT GETDATE(),
+    usuario VARCHAR(128) NOT NULL CONSTRAINT df_auditoria_usuario DEFAULT SUSER_SNAME(),
     CONSTRAINT pk_auditoria_cambios PRIMARY KEY (idaudit)
 );
 GO

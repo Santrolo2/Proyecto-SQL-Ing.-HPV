@@ -1,3 +1,11 @@
+/* =====================================================================
+   ANDISA - Renta de vehículos
+   SCRIPT 4 DE 5: Datos de prueba
+   (requiere haber ejecutado antes los scripts 1, 2 y 3)
+   ===================================================================== */
+USE ANDISA;
+GO
+
 INSERT INTO sucursales (numsuc, descrip, domicilio, telefono) VALUES
 (101, 'NORTE', 'REFORMA #4120', '867-710-1122'),
 (102, 'CENTRO', 'GUERRERO #1510', '867-712-3344'),
@@ -17,11 +25,9 @@ INSERT INTO clientes (appaterno, apmaterno, nombre, fechanac, genero, licencia, 
 ('VILLARREAL', 'MARTINEZ', 'SILVIA', '1998-08-29', 'F', 'LIC-NL-1002', 'SOLARES #38', '867-130-5566', 'silvia@trabajo.org'),
 ('RENTERIA', 'ACOSTA', 'JOSE LUIS', '1990-02-10', 'M', 'LIC-NL-1003', 'FUNDADORES #564', '867-144-1546', 'pepe@correo.com');
 
+-- El trigger TR_VEHICULOS1 crea automáticamente el registro en vehiculo_estado
 INSERT INTO vehiculos (numeco, numsuc, idcat, marca, modelo, anio, placas) VALUES
 ('ECO-01', 101, 1, 'NISSAN', 'VERSA', 2023, 'RTA-101A'),
 ('ECO-02', 101, 2, 'TOYOTA', 'COROLLA', 2024, 'RTA-102B'),
 ('ECO-03', 102, 3, 'KIA', 'SPORTAGE', 2023, 'RTA-103C');
-
-INSERT INTO vehiculo_estado (numeco, estatus, saldo_pendiente)
-SELECT numeco, 'D', 0
-FROM vehiculos;
+GO

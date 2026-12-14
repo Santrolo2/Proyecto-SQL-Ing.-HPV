@@ -1,18 +1,17 @@
--- TRIGGERS
-
-CREATE OR ALTER TRIGGER dbo.TR_MANTENIMIENTOS_BITACORA ON dbo.mantenimientos
-AFTER INSERT, UPDATE
-AS
-BEGIN
-    SET NOCOUNT ON;
-    INSERT INTO dbo.auditoria_cambios (tabla_afectada, accion, referencia)
-    SELECT 'mantenimientos', CASE WHEN d.idmanto IS NULL THEN 'INSERT' ELSE 'UPDATE' END,
-           CONCAT('Mtto #', i.idmanto, ' - ', i.numeco)
-    FROM inserted i LEFT JOIN deleted d ON d.idmanto = i.idmanto;
-END;
+/* =====================================================================
+   ANDISA - Renta de vehículos
+   SCRIPT 2 DE 5: Triggers
+   (ejecutar ANTES de los inserts: TR_VEHICULOS1 crea el estado de cada
+    vehículo al insertarlo)
+   ===================================================================== */
+USE ANDISA;
 GO
 
-CREATE TRIGGER TR_CLIENTES1 ON clientes
+/* ---------------------------------------------------------------------
+   TRIGGERS DE VALIDACIÓN Y CONTROL
+   --------------------------------------------------------------------- */
+
+CREATE OR ALTER TRIGGER TR_CLIENTES1 ON clientes
 FOR INSERT, UPDATE
 AS
 BEGIN
@@ -32,7 +31,7 @@ BEGIN
 END;
 GO
 
-CREATE TRIGGER TR_VEHICULOS1 ON vehiculos
+CREATE OR ALTER TRIGGER TR_VEHICULOS1 ON vehiculos
 FOR INSERT
 AS
 BEGIN
@@ -42,7 +41,7 @@ BEGIN
 END;
 GO
 
-CREATE TRIGGER TR_CONTRATOS1 ON contratos_renta
+CREATE OR ALTER TRIGGER TR_CONTRATOS1 ON contratos_renta
 FOR INSERT
 AS
 BEGIN
@@ -71,7 +70,7 @@ BEGIN
 END;
 GO
 
-CREATE TRIGGER TR_MOVIMIENTOS_RENTA1 ON movimientos_renta
+CREATE OR ALTER TRIGGER TR_MOVIMIENTOS_RENTA1 ON movimientos_renta
 FOR INSERT
 AS
 BEGIN
@@ -104,7 +103,7 @@ BEGIN
 END;
 GO
 
-CREATE TRIGGER TR_MOVIMIENTOS_RENTA2 ON movimientos_renta
+CREATE OR ALTER TRIGGER TR_MOVIMIENTOS_RENTA2 ON movimientos_renta
 FOR UPDATE, DELETE
 AS
 BEGIN
@@ -113,3 +112,43 @@ BEGIN
 END;
 GO
 
+/* ---------------------------------------------------------------------
+   TRIGGERS DE AUDITORÍA (la columna "usuario" se llena sola)
+   --------------------------------------------------------------------- */
+
+CREATE OR ALTER TRIGGER TR_CLIENTES2 ON clientes
+FOR DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO auditoria_cambios (tabla_afectada, accion, referencia)
+    SELECT 'clientes', 'DELETE',
+           LEFT('Cliente #' + CAST(clave AS VARCHAR(11)) + ' - ' + nomcompleto, 40)
+    FROM deleted;
+END;
+GO
+
+CREATE OR ALTER TRIGGER TR_VEHICULOS2 ON vehiculos
+FOR DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO auditoria_cambios (tabla_afectada, accion, referencia)
+    SELECT 'vehiculos', 'DELETE', LEFT('Eco ' + numeco + ' - ' + marca + ' ' + modelo, 40)
+    FROM deleted;
+END;
+GO
+
+CREATE OR ALTER TRIGGER TR_MANTENIMIENTOS1 ON mantenimientos
+FOR INSERT, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    INSERT INTO auditoria_cambios (tabla_afectada, accion, referencia)
+    SELECT 'mantenimientos', 'INSERT', LEFT('Mant #' + CAST(idmanto AS VARCHAR(11)) + ' - Eco ' + numeco, 40)
+    FROM inserted
+    UNION ALL
+    SELECT 'mantenimientos', 'DELETE', LEFT('Mant #' + CAST(idmanto AS VARCHAR(11)) + ' - Eco ' + numeco, 40)
+    FROM deleted;
+END;
+GO

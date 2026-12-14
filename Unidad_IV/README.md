@@ -6,4 +6,4 @@ Para usarlo se necesita una base `BANTEC` ya creada con las tablas y datos de cl
 
 Abre el archivo en SQL Server Management Studio, conecta cada ventana a `BANTEC` y **selecciona un bloque identificado entre corchetes cada vez**. El `THROW` inicial impide ejecutar todo el archivo por accidente. Algunos bloques dejan una transacción abierta deliberadamente y requieren otra ventana o cerrar la conexión, según el comentario de cada bloque. No ejecutes la práctica sobre datos que deban conservarse.
 
-La prueba automatizada de concurrencia de ANDISA fue retirada. Su lógica de concurrencia de producción sigue en [`ANDISA_procedural.sql`](../ANDISA_procedural.sql).
+La prueba automatizada de concurrencia de ANDISA fue retirada. El procedimiento actual de renta está en [`3_ANDISA_vistas_procedimientos.sql`](../3_ANDISA_vistas_procedimientos.sql).
