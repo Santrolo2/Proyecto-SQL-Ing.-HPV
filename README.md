@@ -27,7 +27,7 @@ dotnet run -c Release --project Unidad_VI/AndisaForms
 dotnet run -c Release --project Unidad_VI/ANDISA_consola
 ```
 
-También están los lanzadores `INICIAR-FORMS.cmd` e `INICIAR-CONSOLA.cmd` para usar después de compilar. En ambas aplicaciones se puede elegir SqlClient, OLE DB u ODBC. SqlClient sólo requiere el paquete NuGet; los otros medios necesitan su proveedor o controlador de Windows. El servidor inicial es `(localdb)\MSSQLLocalDB`. Consulta [Unidad VI](Unidad_VI/README.md) para la demostración de seguridad, catálogo, operación y listado.
+También puedes abrir `INICIAR-FORMS.cmd` o `INICIAR-CONSOLA.cmd` directamente: cada lanzador compila su aplicación antes de abrirla y muestra el error si falta el SDK de .NET 10. En ambas aplicaciones se puede elegir SqlClient, OLE DB u ODBC. SqlClient sólo requiere el paquete NuGet; los otros medios necesitan su proveedor o controlador de Windows. El servidor inicial es `(localdb)\MSSQLLocalDB`. Consulta [Unidad VI](Unidad_VI/README.md) para la demostración de seguridad, catálogo, operación y listado.
 
 ## Presentación
 
