@@ -11,6 +11,7 @@ ANDISA es un sistema de renta de vehículos con base de datos SQL Server, una ap
 | `ANDISA_vistas.sql` | Crea `vcontratos` y `REPOMOVCONTRATO`. |
 | `ANDISA_procedural.sql` | Crea `REGISTRAR_RENTA`, con transacción y control de concurrencia. |
 | `ANDISA_triggers.sql` | Valida datos y actualiza estado, saldos y bitácora. |
+| `ANDISA_datos_adicionales.sql` | Añade datos ficticios relacionados para explorar la aplicación. |
 | [Unidad_III](Unidad_III/README.md) | Logins, usuarios, roles y permisos de ANDISA. |
 | [Unidad_IV](Unidad_IV/README.md) | Ejemplos manuales de transacciones en BANTEC. |
 | [Unidad_V](Unidad_V/README.md) | Procedimientos y trigger de BANTEC; requiere archivos de clase externos. |
@@ -47,6 +48,16 @@ sqlcmd -S "(localdb)\MSSQLLocalDB" -d ANDISA -E -b -Q "SELECT COUNT(*) AS vehicu
 ```
 
 Una instalación nueva contiene tres vehículos disponibles.
+
+### Datos ficticios adicionales
+
+Después de instalar el procedimiento y los triggers, ejecuta:
+
+```powershell
+sqlcmd -S "(localdb)\MSSQLLocalDB" -d ANDISA -E -b -f 65001 -i ANDISA_datos_adicionales.sql
+```
+
+El script añade cinco sucursales, categorías, empleados, clientes y vehículos. También crea cinco rentas históricas liquidadas con diez movimientos (un cargo y un pago por renta), cinco devoluciones y cinco mantenimientos. Los triggers generan diez registros de bitácora; los cinco vehículos nuevos quedan disponibles y sin saldo pendiente. En una instalación nueva, el resultado es ocho sucursales, ocho categorías, siete empleados, ocho clientes y ocho vehículos. El script comprueba sus identificadores antes de insertar y se puede ejecutar de nuevo sin duplicar esos ejemplos. Ejecuta este paso una sola vez si sólo quieres los datos iniciales más los ejemplos.
 
 ## Ejecutar las aplicaciones
 
